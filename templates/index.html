@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineScope — Browse</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --void:#00000f;
+  --deep:#040412;
+  --neon:#00d4ff;
+  --neon2:#7b2fff;
+  --lime:#39ff14;
+  --gold:#ffd200;
+  --ember:#ff4b1f;
+  --text:#e8eeff;
+  --muted:#5a6480;
+  --surface:rgba(4,4,18,0.9);
+  --border:rgba(0,212,255,0.1);
+  --success:#39ff14;
+  --danger:#ff4b1f;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Rajdhani',sans-serif;background:var(--void);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* STARFIELD CANVAS — fixed behind everything */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+.scanlines{position:fixed;inset:0;z-index:1;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,212,255,0.012) 3px,rgba(0,212,255,0.012) 4px);pointer-events:none}
+.vignette{position:fixed;inset:0;z-index:1;background:radial-gradient(ellipse 80% 80% at 50% 50%,transparent 50%,rgba(0,0,15,0.75) 100%);pointer-events:none}
+
+/* NAV */
+.navbar{position:sticky;top:0;z-index:100;background:rgba(0,0,15,0.85);backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid var(--border);padding:0 40px;height:64px;display:flex;align-items:center;gap:24px}
+.navbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),var(--neon2),transparent);opacity:.4}
+
+.nav-brand{font-family:'Orbitron',sans-serif;font-size:1.4rem;font-weight:900;letter-spacing:3px;color:var(--text);text-shadow:0 0 20px rgba(0,212,255,0.3);white-space:nowrap}
+.nav-brand span{color:var(--neon);text-shadow:0 0 15px var(--neon)}
+
+.nav-welcome{font-size:.75rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.nav-welcome strong{color:var(--gold)}
+
+.search-form{display:flex;align-items:center;flex:1;max-width:420px;background:rgba(0,212,255,0.04);border:1px solid var(--border);border-radius:40px;overflow:hidden;transition:border-color .25s,box-shadow .25s}
+.search-form:focus-within{border-color:rgba(0,212,255,0.35);box-shadow:0 0 0 3px rgba(0,212,255,0.07),0 0 30px rgba(0,212,255,0.1)}
+.search-form input{flex:1;padding:10px 20px;background:transparent;border:none;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:.9rem;font-weight:500;outline:none;letter-spacing:.5px}
+.search-form input::placeholder{color:var(--muted)}
+.search-form button{padding:10px 22px;background:linear-gradient(135deg,var(--neon),var(--neon2));color:#000;border:none;font-family:'Orbitron',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:2px;cursor:pointer;transition:opacity .2s;white-space:nowrap}
+.search-form button:hover{opacity:.85}
+
+.logout-btn{color:var(--muted);text-decoration:none;font-size:.72rem;letter-spacing:2px;text-transform:uppercase;padding:7px 16px;border:1px solid rgba(0,212,255,0.15);border-radius:4px;transition:all .2s;white-space:nowrap}
+.logout-btn:hover{color:var(--danger);border-color:rgba(255,75,31,.35)}
+
+/* HERO STRIP */
+.hero-strip{position:relative;z-index:2;overflow:hidden;padding:40px 40px 36px;background:linear-gradient(160deg,rgba(0,10,30,0.95),rgba(0,0,15,0.98));border-bottom:1px solid var(--border)}
+.hero-strip::before{content:'';position:absolute;top:-80px;left:50%;transform:translateX(-50%);width:800px;height:200px;background:radial-gradient(ellipse,rgba(0,212,255,0.06) 0%,transparent 70%);pointer-events:none}
+/* Animated grid lines */
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,212,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.04) 1px,transparent 1px);background-size:60px 60px;animation:gridScroll 8s linear infinite;pointer-events:none}
+@keyframes gridScroll{to{background-position:0 60px}}
+.hero-content{position:relative;z-index:2;display:flex;align-items:center;gap:28px}
+.hero-title-3d{font-family:'Orbitron',sans-serif;font-size:2.8rem;font-weight:900;line-height:1;color:var(--text);text-shadow:0 0 40px rgba(0,212,255,0.25),4px 4px 0 rgba(0,212,255,0.08);letter-spacing:2px}
+.hero-title-3d span{color:var(--neon);text-shadow:0 0 20px var(--neon),4px 4px 0 rgba(0,212,255,0.15)}
+.hero-sep{width:1px;height:50px;background:var(--border)}
+.hero-meta{font-size:.78rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;line-height:1.8}
+.hero-count{display:inline-block;font-family:'Orbitron',sans-serif;font-size:1.1rem;color:var(--gold);font-weight:700}
+
+/* MAIN */
+.main{position:relative;z-index:2;padding:40px 40px}
+.section-header{display:flex;align-items:center;gap:16px;margin-bottom:32px}
+.section-title{font-family:'Orbitron',sans-serif;font-size:1rem;font-weight:700;letter-spacing:4px;color:var(--muted);text-transform:uppercase}
+.section-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+
+/* GRID */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px}
+
+/* CARD — THE 3D MAGIC */
+.card-wrap{perspective:800px;opacity:0;transform:translateY(30px);animation:cardIn .5s forwards}
+@keyframes cardIn{to{opacity:1;transform:translateY(0)}}
+
+.card{background:linear-gradient(145deg,rgba(4,4,24,0.97),rgba(0,0,15,0.99));border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transform-style:preserve-3d;transition:transform .12s ease,box-shadow .3s ease,border-color .3s ease;position:relative}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),transparent);opacity:0;transition:opacity .3s}
+.card:hover::before{opacity:1}
+.card:hover{border-color:rgba(0,212,255,0.3);box-shadow:0 30px 80px rgba(0,0,0,0.8),0 0 40px rgba(0,212,255,0.08),0 0 0 1px rgba(0,212,255,0.08)}
+
+/* Holographic shimmer on hover */
+.card::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(0,212,255,0.04) 50%,transparent 60%);opacity:0;transition:opacity .3s;pointer-events:none}
+.card:hover::after{opacity:1}
+
+.poster-wrap{position:relative;width:100%;height:300px;overflow:hidden;background:#040412}
+.poster-wrap img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease,filter .4s ease;filter:brightness(.85) saturate(1.1)}
+.card:hover .poster-wrap img{transform:scale(1.08);filter:brightness(.95) saturate(1.3)}
+.poster-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,15,0.95) 0%,rgba(0,0,15,.3) 50%,transparent 100%)}
+
+/* Rating badge */
+.rating-badge{position:absolute;top:10px;right:10px;background:rgba(0,0,15,0.8);backdrop-filter:blur(10px);border:1px solid rgba(255,210,0,0.3);border-radius:6px;padding:5px 10px;font-family:'Orbitron',sans-serif;font-size:.72rem;font-weight:700;color:var(--gold);display:flex;align-items:center;gap:4px;box-shadow:0 0 15px rgba(255,210,0,0.1)}
+
+/* Sentiment overlay on poster */
+.sentiment-bar{position:absolute;bottom:0;left:0;right:0;height:3px}
+.sentiment-bar.positive{background:linear-gradient(90deg,var(--success),rgba(57,255,20,0.3))}
+.sentiment-bar.negative{background:linear-gradient(90deg,var(--danger),rgba(255,75,31,0.3))}
+.sentiment-bar.neutral{background:linear-gradient(90deg,var(--gold),rgba(255,210,0,0.3))}
+
+.card-body{padding:16px 18px 20px;display:flex;flex-direction:column;flex:1;position:relative}
+.card-body::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,rgba(0,212,255,0.04) 0%,transparent 60%);pointer-events:none}
+
+.card-title{font-family:'Orbitron',sans-serif;font-size:.82rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px;letter-spacing:.5px}
+.card-genre{font-size:.75rem;color:var(--muted);margin-bottom:12px;letter-spacing:.5px}
+
+.verdict{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:4px;font-family:'Orbitron',sans-serif;font-size:.58rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;width:fit-content}
+.verdict.green{background:rgba(57,255,20,0.07);color:var(--success);border:1px solid rgba(57,255,20,0.2);box-shadow:0 0 10px rgba(57,255,20,0.05)}
+.verdict.red{background:rgba(255,75,31,0.07);color:var(--danger);border:1px solid rgba(255,75,31,0.2);box-shadow:0 0 10px rgba(255,75,31,0.05)}
+.verdict::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;flex-shrink:0}
+
+.card-btn{margin-top:auto;display:block;text-align:center;padding:9px 14px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);text-decoration:none;font-family:'Orbitron',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;transition:all .25s;position:relative;overflow:hidden}
+.card-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,212,255,0.06),rgba(123,47,255,0.06));opacity:0;transition:opacity .25s}
+.card-btn:hover{color:var(--neon);border-color:rgba(0,212,255,0.35);text-shadow:0 0 10px var(--neon)}
+.card-btn:hover::before{opacity:1}
+
+/* EMPTY */
+.empty{grid-column:1/-1;text-align:center;padding:100px 20px}
+.empty h3{font-family:'Orbitron',sans-serif;font-size:1.5rem;color:rgba(90,100,128,.3);margin-bottom:12px;letter-spacing:3px}
+.empty a{color:var(--neon);text-decoration:none}
+
+/* Stagger delays */
+.card-wrap:nth-child(1){animation-delay:.05s}.card-wrap:nth-child(2){animation-delay:.1s}
+.card-wrap:nth-child(3){animation-delay:.15s}.card-wrap:nth-child(4){animation-delay:.2s}
+.card-wrap:nth-child(5){animation-delay:.25s}.card-wrap:nth-child(6){animation-delay:.3s}
+.card-wrap:nth-child(7){animation-delay:.35s}.card-wrap:nth-child(8){animation-delay:.4s}
+.card-wrap:nth-child(9){animation-delay:.45s}.card-wrap:nth-child(10){animation-delay:.5s}
+.card-wrap:nth-child(11){animation-delay:.55s}.card-wrap:nth-child(12){animation-delay:.6s}
+
+/* SCROLL FADE IN */
+.card-wrap.hidden{opacity:0;transform:translateY(30px)}
+.card-wrap.visible{animation:cardIn .6s forwards}
+
+footer{position:relative;z-index:2;text-align:center;padding:32px;border-top:1px solid var(--border);color:var(--muted);font-size:.75rem;letter-spacing:2px;text-transform:uppercase}
+footer span{color:var(--neon)}
+
+@media(max-width:768px){.navbar{padding:0 16px;flex-wrap:wrap;height:auto;padding:12px 16px}.main{padding:20px 16px}.hero-strip{padding:24px 16px}.nav-welcome{display:none}}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<nav class="navbar">
+  <div class="nav-brand">CINE<span>SCOPE</span></div>
+  <p class="nav-welcome">Hello, <strong>{{ name }}</strong></p>
+  <form class="search-form" action="/" method="GET">
+    <input type="text" name="query" placeholder="Search the universe..." value="{{ request.args.get('query', '') }}"/>
+    <button type="submit">SEARCH</button>
+  </form>
+  <a href="/logout" class="logout-btn">Logout</a>
+</nav>
+
+<div class="hero-strip">
+  <div class="hero-grid"></div>
+  <div class="hero-content">
+    <h1 class="hero-title-3d">Now <span>Browsing</span></h1>
+    <div class="hero-sep"></div>
+    <div class="hero-meta">
+      <span class="hero-count">{{ movies|length }}</span> films in database<br>
+      Discover your next favourite
+    </div>
+  </div>
+</div>
+
+<main class="main">
+  <div class="section-header">
+    <span class="section-title">All Movies</span>
+    <div class="section-line"></div>
+  </div>
+  <div class="grid">
+    {% for movie in movies %}
+    <div class="card-wrap">
+      <div class="card" data-idx="{{ loop.index }}">
+        <div class="poster-wrap">
+          <img src="{{ movie['poster'] }}" alt="{{ movie['title'] }}"
+               onerror="this.src='https://images.unsplash.com/photo-1485846234645-a62644f84728?q=80&w=500'"/>
+          <div class="poster-overlay"></div>
+          <div class="rating-badge">★ {{ movie['imdb_rating'] }}</div>
+          <div class="sentiment-bar {% if movie['score'] > 0.1 %}positive{% elif movie['score'] < -0.1 %}negative{% else %}neutral{% endif %}"></div>
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">{{ movie['title'] }}</h3>
+          <p class="card-genre">{{ movie['genre'] }}</p>
+          <span class="verdict {{ movie['color'] }}">{{ movie['verdict'] }}</span>
+          <a href="{{ url_for('movie_details', imdb_id=movie['imdb_id']) }}" class="card-btn">VIEW DETAILS →</a>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty">
+      <h3>NO RESULTS</h3>
+      <p>Nothing matched "{{ request.args.get('query') }}". <a href="/">Clear search</a></p>
+    </div>
+    {% endfor %}
+  </div>
+</main>
+
+<footer>© 2025 <span>CineScope</span> — Powered by OMDb + TextBlob Sentiment Analysis</footer>
+
+<script>
+// ===== STARFIELD =====
+const canvas=document.getElementById('bg-canvas');
+const ctx=canvas.getContext('2d');
+let W,H,stars=[];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+resize();window.addEventListener('resize',resize);
+function initStars(){
+  stars=[];
+  for(let i=0;i<160;i++)stars.push({
+    x:Math.random()*W,y:Math.random()*H,z:Math.random()*W,
+    speed:Math.random()*.3+.05,r:Math.random()*1.4+.3,
+    hue:Math.random()>0.5?190:270
+  });
+}
+initStars();
+function drawBg(){
+  ctx.fillStyle='rgba(0,0,15,0.15)';ctx.fillRect(0,0,W,H);
+  // Multiple nebulae
+  [[W*.2,H*.3,200,190,.025],[W*.8,H*.7,180,270,.02],[W*.5,H*.1,250,210,.018]].forEach(([x,y,r,h,a])=>{
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,`hsla(${h},100%,60%,${a})`);g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  });
+  stars.forEach(s=>{
+    s.z-=s.speed;
+    if(s.z<=0){s.z=W;s.x=Math.random()*W;s.y=Math.random()*H}
+    const sx=(s.x-W/2)*(W/s.z)+W/2,sy=(s.y-H/2)*(W/s.z)+H/2;
+    const r=s.r*(W/s.z)*.7;
+    if(sx<0||sx>W||sy<0||sy>H)return;
+    ctx.beginPath();ctx.arc(sx,sy,Math.max(r,.3),0,Math.PI*2);
+    ctx.fillStyle=`hsl(${s.hue},100%,80%)`;ctx.fill();
+  });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ===== 3D CARD TILT =====
+document.querySelectorAll('.card').forEach(card=>{
+  card.addEventListener('mousemove',e=>{
+    const r=card.getBoundingClientRect();
+    const dx=(e.clientX-r.left-r.width/2)/(r.width/2);
+    const dy=(e.clientY-r.top-r.height/2)/(r.height/2);
+    card.style.transform=`perspective(800px) rotateX(${-dy*10}deg) rotateY(${dx*10}deg) translateZ(10px) scale(1.02)`;
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform='perspective(800px) rotateX(0) rotateY(0) translateZ(0) scale(1)';
+  });
+});
+
+// ===== INTERSECTION OBSERVER for scroll reveal =====
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');io.unobserve(e.target)}});
+},{threshold:.08});
+document.querySelectorAll('.card-wrap').forEach(c=>io.observe(c));
+</script>
+</body>
+</html>

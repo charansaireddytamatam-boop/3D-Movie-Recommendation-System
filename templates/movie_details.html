@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>{{ movie['title'] }} — CineScope 3D</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+
+*,*::before,*::after{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+:root{
+  --void:#00000f;
+  --deep:#040412;
+  --neon:#00d4ff;
+  --neon2:#7b2fff;
+  --gold:#ffd200;
+  --success:#39ff14;
+  --danger:#ff4b1f;
+  --text:#e8eeff;
+  --muted:#5a6480;
+  --surface:rgba(4,4,18,0.9);
+  --border:rgba(0,212,255,0.1);
+}
+
+html{
+    scroll-behavior:smooth;
+}
+
+body{
+    font-family:'Rajdhani',sans-serif;
+    background:var(--void);
+    color:var(--text);
+    min-height:100vh;
+    overflow-x:hidden;
+    position:relative;
+}
+
+/* BACKGROUND */
+
+#bg-canvas{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+}
+
+.scanlines{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    background:
+    repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(0,212,255,0.012) 3px,
+        rgba(0,212,255,0.012) 4px
+    );
+    pointer-events:none;
+}
+
+.vignette{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    background:
+    radial-gradient(
+        ellipse 80% 80% at 50% 50%,
+        transparent 50%,
+        rgba(0,0,15,0.75) 100%
+    );
+    pointer-events:none;
+}
+
+/* NAVBAR */
+
+.topbar{
+    position:sticky;
+    top:0;
+    z-index:100;
+    background:rgba(0,0,15,0.85);
+    backdrop-filter:blur(20px) saturate(180%);
+    border-bottom:1px solid var(--border);
+    height:64px;
+    display:flex;
+    align-items:center;
+    padding:0 40px;
+}
+
+.brand{
+    font-family:'Orbitron',sans-serif;
+    font-size:1.4rem;
+    font-weight:900;
+    letter-spacing:3px;
+}
+
+.brand span{
+    color:var(--neon);
+    text-shadow:0 0 12px var(--neon);
+}
+
+.topbar-sep{
+    flex:1;
+}
+
+.back-link{
+    text-decoration:none;
+    color:var(--muted);
+    font-size:.72rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    transition:.25s;
+}
+
+.back-link:hover{
+    color:var(--neon);
+}
+
+/* HERO */
+
+.hero{
+    position:relative;
+    overflow:hidden;
+    background:
+    linear-gradient(
+        160deg,
+        rgba(0,10,30,.95),
+        rgba(0,0,15,.98)
+    );
+
+    border-bottom:1px solid var(--border);
+}
+
+.hero::before{
+    content:'';
+    position:absolute;
+    top:-80px;
+    left:50%;
+    transform:translateX(-50%);
+    width:800px;
+    height:240px;
+
+    background:
+    radial-gradient(
+        ellipse,
+        rgba(0,212,255,.06),
+        transparent 70%
+    );
+}
+
+.hero-content{
+    position:relative;
+    z-index:2;
+
+    max-width:1200px;
+    margin:auto;
+
+    padding:60px 40px;
+
+    display:flex;
+    gap:50px;
+    align-items:flex-end;
+}
+
+.hero-poster{
+    width:220px;
+    min-width:220px;
+    height:320px;
+
+    border-radius:16px;
+    overflow:hidden;
+
+    border:1px solid var(--border);
+
+    transform-style:preserve-3d;
+    transition:transform .25s ease;
+
+    box-shadow:
+        0 30px 80px rgba(0,0,0,.8),
+        0 0 40px rgba(0,212,255,.08);
+}
+
+.hero-poster:hover{
+    transform:
+        perspective(900px)
+        rotateY(-10deg)
+        rotateX(5deg)
+        scale(1.03);
+}
+
+.hero-poster img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+.hero-info{
+    flex:1;
+}
+
+.hero-eyebrow{
+    color:var(--neon);
+    font-size:.72rem;
+    letter-spacing:4px;
+    text-transform:uppercase;
+    margin-bottom:12px;
+}
+
+.hero-title{
+    font-family:'Orbitron',sans-serif;
+    font-size:clamp(2.5rem,5vw,4rem);
+    line-height:1.1;
+    margin-bottom:12px;
+}
+
+.hero-year{
+    color:var(--muted);
+    font-size:1.2rem;
+}
+
+.stat-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:26px;
+}
+
+.stat-pill{
+    background:
+    linear-gradient(
+        145deg,
+        rgba(4,4,24,.97),
+        rgba(0,0,15,.99)
+    );
+
+    border:1px solid var(--border);
+
+    border-radius:12px;
+
+    padding:12px 18px;
+
+    backdrop-filter:blur(20px);
+}
+
+.stat-pill-label{
+    display:block;
+    color:var(--muted);
+    font-size:.65rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin-bottom:6px;
+}
+
+.stat-pill-value{
+    color:var(--text);
+    font-size:1rem;
+}
+
+.star{
+    color:var(--gold);
+}
+
+.verdict-badge{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+
+    padding:5px 12px;
+
+    border-radius:5px;
+
+    font-size:.7rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+}
+
+.verdict-badge.green{
+    background:rgba(57,255,20,.08);
+    color:var(--success);
+    border:1px solid rgba(57,255,20,.2);
+}
+
+.verdict-badge.red{
+    background:rgba(255,75,31,.08);
+    color:var(--danger);
+    border:1px solid rgba(255,75,31,.2);
+}
+
+.verdict-badge::before{
+    content:'';
+    width:5px;
+    height:5px;
+    border-radius:50%;
+    background:currentColor;
+}
+
+/* CONTENT */
+
+.content{
+    position:relative;
+    z-index:2;
+
+    max-width:1200px;
+    margin:auto;
+
+    padding:50px 40px;
+
+    display:grid;
+    grid-template-columns:1fr 340px;
+    gap:40px;
+}
+
+.section-label{
+    display:flex;
+    align-items:center;
+    gap:10px;
+
+    color:var(--muted);
+
+    font-size:.68rem;
+    letter-spacing:3px;
+    text-transform:uppercase;
+
+    margin-bottom:18px;
+}
+
+.section-label::after{
+    content:'';
+    flex:1;
+    height:1px;
+    background:var(--border);
+}
+
+/* PLOT */
+
+.plot-block{
+    background:
+    linear-gradient(
+        145deg,
+        rgba(4,4,24,.97),
+        rgba(0,0,15,.99)
+    );
+
+    border-left:3px solid var(--neon);
+
+    border-radius:0 12px 12px 0;
+
+    padding:24px 28px;
+
+    color:#c8d3f5;
+
+    line-height:1.8;
+
+    box-shadow:
+        0 10px 40px rgba(0,0,0,.5);
+
+    margin-bottom:40px;
+}
+
+/* RECOMMENDATION CARDS */
+
+.rec-grid{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+}
+
+.rec-card{
+    position:relative;
+    overflow:hidden;
+
+    background:
+    linear-gradient(
+        145deg,
+        rgba(4,4,24,.97),
+        rgba(0,0,15,.99)
+    );
+
+    border:1px solid var(--border);
+
+    border-radius:14px;
+
+    padding:18px;
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+
+    transition:all .25s ease;
+}
+
+.rec-card:hover{
+    transform:translateY(-4px);
+
+    border-color:rgba(0,212,255,.3);
+
+    box-shadow:
+        0 20px 60px rgba(0,0,0,.7),
+        0 0 30px rgba(0,212,255,.08);
+}
+
+.rec-card::before{
+    content:'';
+    position:absolute;
+    inset:0;
+
+    background:
+    linear-gradient(
+        105deg,
+        transparent 40%,
+        rgba(0,212,255,.04) 50%,
+        transparent 60%
+    );
+
+    opacity:0;
+    transition:.3s;
+}
+
+.rec-card:hover::before{
+    opacity:1;
+}
+
+.rec-title{
+    color:var(--text);
+    margin-bottom:5px;
+    font-size:.95rem;
+}
+
+.rec-genre{
+    color:var(--muted);
+    font-size:.78rem;
+}
+
+.rec-link{
+    padding:8px 14px;
+
+    border:1px solid var(--border);
+    border-radius:6px;
+
+    color:var(--neon);
+
+    text-transform:uppercase;
+    letter-spacing:2px;
+
+    text-decoration:none;
+
+    font-size:.72rem;
+
+    font-family:'Orbitron',sans-serif;
+
+    transition:.25s;
+}
+
+.rec-link:hover{
+    background:rgba(0,212,255,.08);
+    box-shadow:0 0 15px rgba(0,212,255,.2);
+}
+
+/* SIDEBAR */
+
+.sidebar{
+    display:flex;
+    flex-direction:column;
+}
+
+.analysis-card{
+    position:relative;
+    overflow:hidden;
+
+    background:
+    linear-gradient(
+        145deg,
+        rgba(4,4,24,.97),
+        rgba(0,0,15,.99)
+    );
+
+    border:1px solid var(--border);
+
+    border-radius:14px;
+
+    padding:24px;
+
+    backdrop-filter:blur(20px);
+}
+
+.analysis-card::before{
+    content:'';
+    position:absolute;
+    inset:0;
+
+    background:
+    linear-gradient(
+        105deg,
+        transparent 40%,
+        rgba(0,212,255,.04) 50%,
+        transparent 60%
+    );
+
+    opacity:0;
+    transition:.3s;
+}
+
+.analysis-card:hover::before{
+    opacity:1;
+}
+
+.analysis-title{
+    font-family:'Orbitron',sans-serif;
+    color:var(--neon);
+
+    font-size:1rem;
+    letter-spacing:3px;
+
+    margin-bottom:20px;
+}
+
+.analysis-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+
+    padding:12px 0;
+
+    border-bottom:1px solid var(--border);
+}
+
+.analysis-row:last-child{
+    border-bottom:none;
+}
+
+.analysis-key{
+    color:var(--muted);
+    font-size:.72rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+}
+
+.analysis-val{
+    color:var(--text);
+    font-size:.85rem;
+}
+
+.no-recs{
+    color:var(--muted);
+}
+
+/* FOOTER */
+
+.footer{
+    position:relative;
+    z-index:2;
+
+    text-align:center;
+
+    padding:32px;
+
+    border-top:1px solid var(--border);
+
+    color:var(--muted);
+
+    font-size:.75rem;
+    letter-spacing:2px;
+    text-transform:uppercase;
+}
+
+.footer span{
+    color:var(--neon);
+}
+
+/* RESPONSIVE */
+
+@media(max-width:900px){
+
+    .content{
+        grid-template-columns:1fr;
+    }
+
+    .hero-content{
+        flex-direction:column;
+        align-items:flex-start;
+    }
+
+}
+
+@media(max-width:600px){
+
+    .topbar{
+        padding:0 16px;
+    }
+
+    .hero-content{
+        padding:40px 16px;
+    }
+
+    .content{
+        padding:30px 16px;
+    }
+
+    .hero-poster{
+        width:160px;
+        min-width:160px;
+        height:240px;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<nav class="topbar">
+    <div class="brand">CINE<span>SCOPE</span></div>
+
+    <div class="topbar-sep"></div>
+
+    <a href="/" class="back-link">← Back to Browse</a>
+</nav>
+
+<section class="hero">
+
+    <div class="hero-content">
+
+        <div class="hero-poster">
+            <img src="{{ movie['poster'] }}"
+                 alt="{{ movie['title'] }}"
+                 onerror="this.src='https://images.unsplash.com/photo-1485846234645-a62644f84728?q=80&w=500'">
+        </div>
+
+        <div class="hero-info">
+
+            <p class="hero-eyebrow">Movie Details</p>
+
+            <h1 class="hero-title">
+                {{ movie['title'] }}
+                <span class="hero-year">({{ movie['year'] }})</span>
+            </h1>
+
+            <div class="stat-row">
+
+                <div class="stat-pill">
+                    <span class="stat-pill-label">IMDb Rating</span>
+                    <span class="stat-pill-value">
+                        <span class="star">★</span>
+                        {{ movie['imdb_rating'] }}
+                    </span>
+                </div>
+
+                <div class="stat-pill">
+                    <span class="stat-pill-label">Verdict</span>
+                    <span class="stat-pill-value">
+                        <span class="verdict-badge {{ analysis['color'] }}">
+                            {{ analysis['verdict'] }}
+                        </span>
+                    </span>
+                </div>
+
+                <div class="stat-pill">
+                    <span class="stat-pill-label">Sentiment</span>
+                    <span class="stat-pill-value">
+                        {{ analysis['sentiment'] }}
+                    </span>
+                </div>
+
+                <div class="stat-pill">
+                    <span class="stat-pill-label">Score</span>
+                    <span class="stat-pill-value" style="color:var(--gold)">
+                        {{ analysis['score'] }}
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<div class="content">
+
+    <div class="main-col">
+
+        <p class="section-label">Plot</p>
+
+        <blockquote class="plot-block">
+            "{{ movie['plot'] }}"
+        </blockquote>
+
+        <p class="section-label">More Like This</p>
+
+        <div class="rec-grid">
+
+            {% if recommendations %}
+
+                {% for rec in recommendations %}
+
+                <div class="rec-card">
+
+                    <div>
+                        <p class="rec-title">{{ rec['title'] }}</p>
+                        <p class="rec-genre">{{ rec['genre'] }}</p>
+                    </div>
+
+                    <a href="{{ url_for('movie_details', imdb_id=rec['imdb_id']) }}"
+                       class="rec-link">
+
+                       View →
+
+                    </a>
+
+                </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="no-recs">
+                    No similar movies found in your database yet.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <aside class="sidebar">
+
+        <div class="analysis-card">
+
+            <p class="analysis-title">Analysis</p>
+
+            <div class="analysis-row">
+                <span class="analysis-key">Title</span>
+                <span class="analysis-val">{{ movie['title'] }}</span>
+            </div>
+
+            <div class="analysis-row">
+                <span class="analysis-key">Year</span>
+                <span class="analysis-val">{{ movie['year'] }}</span>
+            </div>
+
+            <div class="analysis-row">
+                <span class="analysis-key">IMDb</span>
+                <span class="analysis-val" style="color:var(--gold)">
+                    ★ {{ movie['imdb_rating'] }}
+                </span>
+            </div>
+
+            <div class="analysis-row">
+                <span class="analysis-key">Verdict</span>
+                <span class="analysis-val">
+                    <span class="verdict-badge {{ analysis['color'] }}">
+                        {{ analysis['verdict'] }}
+                    </span>
+                </span>
+            </div>
+
+            <div class="analysis-row">
+                <span class="analysis-key">Sentiment</span>
+                <span class="analysis-val">{{ analysis['sentiment'] }}</span>
+            </div>
+
+            <div class="analysis-row">
+                <span class="analysis-key">Score</span>
+                <span class="analysis-val">{{ analysis['score'] }}</span>
+            </div>
+
+        </div>
+
+    </aside>
+
+</div>
+
+<footer class="footer">
+    © 2026 <span>CineScope</span> — Powered by AI Recommendations
+</footer>
+
+<script>
+
+const canvas=document.getElementById('bg-canvas');
+const ctx=canvas.getContext('2d');
+
+let W,H,stars=[];
+
+function resize(){
+
+    W=canvas.width=window.innerWidth;
+    H=canvas.height=window.innerHeight;
+
+}
+
+resize();
+
+window.addEventListener('resize',resize);
+
+function initStars(){
+
+    stars=[];
+
+    for(let i=0;i<160;i++){
+
+        stars.push({
+            x:Math.random()*W,
+            y:Math.random()*H,
+            z:Math.random()*W,
+            speed:Math.random()*.3+.05,
+            r:Math.random()*1.4+.3,
+            hue:Math.random()>0.5?190:270
+        });
+
+    }
+
+}
+
+initStars();
+
+function drawBg(){
+
+    ctx.fillStyle='rgba(0,0,15,0.15)';
+    ctx.fillRect(0,0,W,H);
+
+    [
+        [W*.2,H*.3,200,190,.025],
+        [W*.8,H*.7,180,270,.02],
+        [W*.5,H*.1,250,210,.018]
+    ]
+
+    .forEach(([x,y,r,h,a])=>{
+
+        const g=ctx.createRadialGradient(x,y,0,x,y,r);
+
+        g.addColorStop(0,`hsla(${h},100%,60%,${a})`);
+        g.addColorStop(1,'transparent');
+
+        ctx.fillStyle=g;
+        ctx.fillRect(0,0,W,H);
+
+    });
+
+    stars.forEach(s=>{
+
+        s.z-=s.speed;
+
+        if(s.z<=0){
+
+            s.z=W;
+            s.x=Math.random()*W;
+            s.y=Math.random()*H;
+
+        }
+
+        const sx=(s.x-W/2)*(W/s.z)+W/2;
+        const sy=(s.y-H/2)*(W/s.z)+H/2;
+
+        const r=s.r*(W/s.z)*.7;
+
+        if(sx<0||sx>W||sy<0||sy>H)return;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            sx,
+            sy,
+            Math.max(r,.3),
+            0,
+            Math.PI*2
+        );
+
+        ctx.fillStyle=`hsl(${s.hue},100%,80%)`;
+
+        ctx.fill();
+
+    });
+
+    requestAnimationFrame(drawBg);
+
+}
+
+drawBg();
+
+</script>
+
+</body>
+</html>
